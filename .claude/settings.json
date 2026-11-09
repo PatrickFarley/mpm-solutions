@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(//f/OneDrive - Military Prestige Marketing/MPM Corporate - Documents/**)"
+    ]
+  }
+}

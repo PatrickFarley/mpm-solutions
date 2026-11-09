@@ -1,0 +1,15 @@
+# Confidential retail data (local copies of corporate files) - never commit
+data/
+
+# Large meeting media; transcripts and .vtt files are tracked
+meetings/*.mp4
+meetings/frames/
+
+# Local/editor/runtime clutter
+.claude/settings.local.json
+*.stackdump
+__pycache__/
+*.pyc
+.venv/
+~$*
+*.laccdb
