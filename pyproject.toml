@@ -1,0 +1,20 @@
+[project]
+name = "sellthrough"
+version = "0.1.0"
+description = "Builds and checks MPM's weekly Promo Sell-Through report from the raw retailer files"
+requires-python = ">=3.12"
+dependencies = [
+    "python-calamine>=0.3",  # fast read-only xlsx reader (the CGX working file is 151 MB)
+    "openpyxl>=3.1",         # writing output workbooks; reading formulas/styles where needed
+    "xlsxwriter>=3.2",
+]
+
+[project.scripts]
+sellthrough = "sellthrough.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sellthrough"]
