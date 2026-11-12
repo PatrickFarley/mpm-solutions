@@ -19,6 +19,9 @@ First job: the weekly **Promo Sell-Through** report that Jennifer Consavage buil
 - Start with `notes/README.md` → `notes/sell-through-overview.md`. Frame-image reads hit a request limit at ~45 per agent;
   pick frames at screen changes rather than reading all of them.
 
+## Talking about files
+- Always name files in full, in chat and in notes: `Promo Sell Through by Store 2026-1031.xlsx › SETS!B298`, not "the report" or "SETS!B298". Same for inputs (`Parlux 2026-1031.xlsx`, not "the MCX on-hand file") and outputs (`data 2026-1031.xlsx`). Give the folder too when it isn't obvious.
+
 ## Writing notes
 - Markdown: one paragraph / list item per line, no hard wraps. `tools/unwrap_md.py <files>` fixes wrapped files.
 - **One home for questions:** every question (open, partly answered or answered) lives only in `notes/open-questions.md`, numbered. Other notes never keep their own question lists or "questions answered" sections; they link by number ("see Q7") and keep only analysis. A new question goes straight into `open-questions.md` (new number at the end of the fitting section); an answer goes there too, with its evidence. Tell subagents this in their briefs.
@@ -40,9 +43,10 @@ First job: the weekly **Promo Sell-Through** report that Jennifer Consavage buil
 - `notes/` — our working notes: timelines per session, data-flow map, glossary, open questions.
 - `data/snapshot-1031/` — local read-only copies of one week's real files (confidential). `_structure/` holds dumps
   from `tools/inspect_xlsx.py` and the Access DB structure. Never edit these copies; treat them as the test case.
-- `notes/corporate-files.md` — where each file lives on SharePoint; `notes/files/` — analysis of the real files.
+- `notes/corporate-files.md` — where each file lives on SharePoint; `notes/1031-files/` — analysis of the real files.
 - `tools/` — scripts. Run Python with `uv run` (scripts carry inline deps).
 
 ## Environment
 - Windows; Bash tool is Git Bash. ffmpeg is on PATH.
+- On this PC the 32-bit Access engine refuses `SELECT INTO [Text;…]` exports. Dump Access data with DAO `GetRows`, as `src/sellthrough/sources/mcx_access_dump.ps1` does.
 - The Bash tool wraps commands in `eval '...'`, so backticks inside a heredoc or sed script get executed as command substitution (once this sourced the .vtt files as scripts). For text containing backticks, use the Edit/Write tools or a script file, not inline bash. Non-ASCII characters (`–`, `§`) in an inline command also make the wrapper fail; put them in a script file written with Write.

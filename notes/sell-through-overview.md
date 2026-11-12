@@ -21,14 +21,14 @@ Synthesized from the Nov 4–5, 2026 walkthroughs with Jennifer Consavage (trans
 |---|---|---|---|---|---|---|
 | Army & Air Force Exchange Service | AAFES | Download from **1010data** website (saved report "PromoST", an Inventory Trend Report, fiscal YTD, completed weeks only) | **CRC** (AAFES item #; one CRC ↔ many UPCs) | the same export (Units) | the same export (EoP Store On Hand Units) | ECOM locations, picked by eye |
 | Navy Exchange | NEXCOM / NEX / Navy | Download from **SPS Commerce** analytics site (export tab "Promo Sell Through"; ProductID = RIN, "TY YTD UNITS SLS", "TY WTD UNITS OH") | **RIN** (one RIN ↔ many UPCs) | export | export | stores 9830/9840/9950/9990/9991, i.e. store ≥ 9000 (confirmed in the files; "OTHER" is not a region) |
-| Marine Corps Exchange | MCX | Vendor on-hand files arrive by **email**; a colleague (Kathy Mazzei) saves one file per vendor to SharePoint | UPC (MCX "Style" is usually 00 + UPC, but not always; see `files/raw-inputs.md`) | **MPM's MCX Access DB** (query `Promo by Store Brand Item - MCX`) | the emailed files, combined with Power Query | sites 60001 (RDC MCX East Coast), 70001 |
+| Marine Corps Exchange | MCX | Vendor on-hand files arrive by **email**; a colleague (Kathy Mazzei) saves one file per vendor to SharePoint | UPC (MCX "Style" is usually 00 + UPC, but not always; see `1031-files/raw-inputs.md`) | **MPM's MCX Access DB** (query `Promo by Store Brand Item - MCX`) | the emailed files, combined with Power Query | sites 60001 (RDC MCX East Coast), 70001 |
 | Coast Guard Exchange | CGX / CG | **Email** (3 files a week: MPM, EL-1, EL-2), saved to SharePoint by Power Automate | UPC | weekly files accumulated in a YTD workbook | the same files (latest week only) | (none mentioned; CGX-902 is the online store, region ECOM) |
 | Veterans Canteen Service | VCS | Spreadsheet, sporadic (still waiting on September data) | ? | — | — | **not in the promo report** (there is no VCS combine file) |
 
 **Where the Access databases fit.** MPM keeps two Access databases, and only one of them feeds this report:
 - `2026_MPM Sales_Beauty_Fragrance.accdb` (889 MB) holds AAFES and Navy sales history. It is loaded weekly, from the same kind of downloads, for MPM's *other* reports (vendor sales reports and similar). **The promo report doesn't use it.** For AAFES and Navy, the 1010data and SPS exports already contain YTD sales and current on-hand together, so Jennifer pastes those exports straight into the combine files.
 - `2026_MPM Sales_Beauty_Fragrance_MCX.accdb` (83 MB) is a copy of that database with the Navy half removed. Its tables are still named "AAFES" and every row says `Source = "AAFES"`, but the data is MCX. **It's used here because MCX sends no YTD sales.** The emailed on-hand files carry only last week's sales, so the year-to-date figure has to come from the history in Access.
-- Not known yet: how MCX weekly sales get *into* the MCX database (a load from the vendor files? a template?) and who does it. Worth asking Jennifer; the `{AAFES,NAVY} Load Template` workbooks in `zDatabases Working` suggest the pattern for the other two.
+- Not known yet: how MCX weekly sales get *into* the MCX database, and who loads them (see Q65).
 
 Order of difficulty, hardest first: CGX → MCX → AAFES → Navy. [v1 1:17; v3 0:11]
 

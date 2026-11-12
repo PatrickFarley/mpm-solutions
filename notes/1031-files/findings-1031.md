@@ -1,6 +1,6 @@
 # Findings from the real files: week of 10/31/2026
 
-Summary of `notes/files/{combine-and-access, final-report, reference-and-allocation, raw-inputs}.md`, which hold the evidence and cell references. Built from the local snapshot `data/snapshot-1031/` on 2026-11-07. Items marked ✔ were re-checked independently in the main session, not just reported by an agent.
+Summary of `notes/1031-files/{combine-and-access, final-report, reference-and-allocation, raw-inputs}.md`, which hold the evidence and cell references. Built from the local snapshot `data/snapshot-1031/` on 2026-11-07. Items marked ✔ were re-checked independently in the main session, not just reported by an agent.
 
 ## Errors in the published 10/31 report
 
@@ -15,6 +15,8 @@ Summary of `notes/files/{combine-and-access, final-report, reference-and-allocat
 | E7 | MCX Parlux on-hand file is for Jun 28 – Jul 4 | Parlux MCX on-hand is 4 months stale | Vendor file in `On Hands\MCX\…\1031` |
 | E8 | Clinique / Estee Lauder Sets tabs: as-of date left at 10/10, and store lists are shorter than SETS | Weeks-to-Christmas off by 3. Totals 60 / 18 units short | Typed constants |
 | E9 | Pivot tabs last refreshed 10/1, on a fixed range `data!A1:V28440` | Pivots show 59k units sold against 96k in the data tab. "NA, PIVOT ONLY" items are effectively unreported | Pivot cache |
+| E10 ✔ | **Promo items with a `TBC` CRC or RIN on Items lose their AAFES / NAVY rows**, though the allocation sheets already have the number (40 CRCs in `ELC_F26`, 4 RINs in `FAB_Promo_F26_Sell-In`) | 48 AAFES rows (160 sold, 55 OH) and 28 NAVY rows (198 sold, 232 OH) missing. Found by the builder: with keys filled in `promo_items.xlsx`, AAFES and NAVY otherwise match the combine files exactly (Q66) | Items tab key columns |
+| E11 | **A store row's Total-group cells are typed `0` instead of the formula**: `Promo Sell Through by Store 2026-1031.xlsx › SETS!W236:X236` (COTY SETS - TOTAL, store 1066101) hold 0 where Coty Sets M + W give 3 sold | COTY SETS - TOTAL, AAFES: 2,774 sold instead of 2,777. Found 2026-11-12 by comparing with the generated report; `check` doesn't look for overwritten formulas | Grid formulas overwritten by hand |
 
 Jennifer's week-over-week check caught the symptom of E1 (Kylie) and probably E2 ("navy delta ≈0"). It can't catch E3–E7, because those change last week and this week the same way, or hit columns the check doesn't key on.
 
