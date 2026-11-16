@@ -20,10 +20,10 @@ For whoever runs the weekly Promo Sell-Through report. It covers setting the too
 ## Each week
 
 1. Collect the raw files as today: the AAFES download from 1010data, the NEX download from SPS, the CGX files (saved by Power Automate), the MCX vendor files (Kathy), and the weekly MCX load into Access.
-2. Open `sellthrough.toml` in Notepad and update:
-   - `week_end`: the Saturday that ends the week (e.g. `2026-11-07`).
-   - The file paths that change weekly: `aafes`, `navy`, `navy_week_end` (the week the NEX file really covers), `mcx_oh_dir`, and `report` / `previous_report` for `check`.
-3. Build the data tab: `uv run sellthrough build`. It prints totals per retailer and writes `data <year>-<MMDD>.xlsx` plus `build findings <year>-<MMDD>.xlsx` to the output folder.
+2. Nothing to edit. `sellthrough-sharepoint.toml` reads the synced SharePoint folders and finds each file from the week date: `AAFES 2026-1107.xlsx`, the newest `NEX …` file (its date sets the NAVY week), the MCX vendor files (the `1107\` subfolder, or the files dated `2026-1107` in `11-November\`), the `Wk#40 …` CGX files, and the newest earlier report as last week's. The week is the last finished Saturday; for another week add `--week 2026-11-07` (or `--week 1107`) to any command below.
+   - Before reading anything, the tool lists every input file as `ok`, `check` (found, but look: NEX more than a week behind, the MCX `.accdb` not changed since the week ended, `CGX YTD 2026 Working.xlsx` older than the newest CGX weekly file) or `MISSING`. That includes an MCX vendor that had a file last week and has none this week.
+   - If anything is `MISSING`, the run stops and says which retailers are complete (`--only …`). `--allow-missing` runs anyway; its output files are named `… (incomplete).xlsx` so they can't be mistaken for the full week.
+3. Build the data tab: `uv run sellthrough build --config sellthrough-sharepoint.toml`. It prints totals per retailer and writes `data <year>-<MMDD>.xlsx` plus `build findings <year>-<MMDD>.xlsx` to the output folder.
 4. Generate the report: `uv run sellthrough report`. It writes `Promo Sell Through by Store <year>-<MMDD>.xlsx` to the output folder, built from that `data` file, with each grid's LAST REPORT block taken from `previous_report` (last week's report, matched by tab and column name). Numbers are filled in already; nothing to paste and no F9. It also writes `report findings <year>-<MMDD>.xlsx` (columns gone since last week, stores not on `stores.xlsx`, grid totals that don't match the data tab). The generated file has no pivot tabs yet.
    - The old way still works: paste the `data` rows into the report's `data` tab and press F9 (that workbook is in manual calc).
 5. Before sending, check the finished report: `uv run sellthrough check`. Open `check <year>-<MMDD>.xlsx`, Findings sheet:

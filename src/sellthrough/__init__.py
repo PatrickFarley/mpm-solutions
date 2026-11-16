@@ -5,6 +5,7 @@ Layout:
   xl.py        read a sheet into dicts by header name (never by column letter)
   model.py     shared dataclasses: SourceRow, Extract, Finding, Item, Store
   config.py    loads sellthrough.toml (paths + per-retailer policies)
+  inputs.py    fills file names in from the week date; lists the week's inputs, found or missing
   masters.py   load / build the consolidated promo item list and store list
   sources/     one extractor per retailer: raw files -> Extract
   build.py     Extracts + masters -> report `data` rows

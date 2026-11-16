@@ -7,10 +7,21 @@
             <out>/Promo Sell Through by Store 2026-MMDD.xlsx
   check     check a finished report: report-side checks, raw-file checks, and a reconciliation of
             the report's data tab against the raw files:  <out>/check 2026-MMDD.xlsx
+
+Options:
+  --week 2026-11-07   the week to run (also 2026-1107 or 1107); default: week_end in the config,
+                      where "auto" means the last finished Saturday
+  --only MCX CGX      only these retailers (outputs are named "... (MCX+CGX only)")
+  --allow-missing     run even though some input files are missing (outputs are named
+                      "... (incomplete)"); without it, a missing file stops the run
+
+Before build, check and report, the tool lists every input file for the week and whether it
+was found.
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import importlib
 import sys
 import time
@@ -62,16 +73,49 @@ def cmd_masters(cfg, args):
     print_findings(findings)
 
 
-def _only_suffix(only) -> str:
-    """' (MCX only)' for a partial run, so it never overwrites the full week's output files."""
-    return f" ({'+'.join(b for b in BRANCHES if b in only)} only)" if only else ""
+def _only_suffix(only, incomplete: bool = False) -> str:
+    """' (MCX only)' for a partial run and ' (incomplete)' for a run with missing inputs, so
+    neither ever overwrites, or passes for, the full week's output files."""
+    s = f" ({'+'.join(b for b in BRANCHES if b in only)} only)" if only else ""
+    return s + (" (incomplete)" if incomplete else "")
+
+
+def _preflight(cfg, args) -> int | None:
+    """List the week's inputs. Returns an exit code if the run must stop, else None.
+
+    Sets args.incomplete when the run goes ahead with missing files (--allow-missing)."""
+    from .inputs import preflight, print_preflight
+    missing = print_preflight(cfg, preflight(cfg, args.command, args.only))
+    args.incomplete = bool(missing)
+    print()
+    if not missing:
+        return None
+    if args.allow_missing:
+        print(f"Going ahead without {len(missing)} missing input(s) (--allow-missing); "
+              f"output files are marked '(incomplete)'.", end="\n\n")
+        return None
+    print(f"Stopped: {len(missing)} input file(s) missing for the week ending {cfg.week_end:%m/%d}.")
+    if cfg.week_source == "auto":
+        print(f"The week was picked automatically (week_end = \"auto\"). For an earlier week, add "
+              f"--week {cfg.week_end - dt.timedelta(days=7):%Y-%m-%d}.")
+    have = [b for b in BRANCHES if not any(i.what.startswith(_INPUT_PREFIX[b]) for i in missing)]
+    if have and len(have) < len(BRANCHES) and not args.only:
+        print(f"To run the retailers whose files are all here: --only {' '.join(have)}")
+    print("To run anyway with what is there: --allow-missing")
+    return 2
+
+
+# How preflight names each retailer's inputs (to suggest --only).
+_INPUT_PREFIX = {"AAFES": "AAFES", "NAVY": "NEX", "MCX": "MCX", "CGX": "CGX"}
 
 
 def cmd_build(cfg, args):
     from .output import print_findings, write_data, write_findings
+    if (rc := _preflight(cfg, args)) is not None:
+        return rc
     res = _build(cfg, args.only)
     out = cfg.out_dir()
-    stem = f"{cfg.week_end.year}-{cfg.week}{_only_suffix(args.only)}"
+    stem = f"{cfg.week_end.year}-{cfg.week}{_only_suffix(args.only, args.incomplete)}"
     data_path = out / f"data {stem}.xlsx"
     write_data(data_path, res.rows)
     wb = Workbook(); write_findings(wb.active, res.findings); wb.active.title = "Findings"
@@ -86,6 +130,8 @@ def cmd_check(cfg, args):
     from .checks.report import check_report
     from .diff import compare, findings_from, read_report_data, write_diff_sheets
     from .output import print_findings, write_findings
+    if (rc := _preflight(cfg, args)) is not None:
+        return rc
     report = cfg.paths["report"]
     print(f"checking {report.name}")
     findings = list(check_report(cfg))          # report-side checks (layout, LAST REPORT, ...)
@@ -98,7 +144,7 @@ def cmd_check(cfg, args):
     findings += findings_from(cmp, report.name)  # report data tab vs raw files, per branch
     wb = Workbook(); write_findings(wb.active, findings); wb.active.title = "Findings"
     write_diff_sheets(wb, cmp)
-    path = cfg.out_dir() / f"check {report.stem.split()[-1]}{_only_suffix(args.only)}.xlsx"
+    path = cfg.out_dir() / f"check {report.stem.split()[-1]}{_only_suffix(args.only, args.incomplete)}.xlsx"
     wb.save(path)
     print(f"wrote {path}")
     print_findings(findings)
@@ -113,6 +159,8 @@ def cmd_report(cfg, args):
     if args.only:
         print("report builds the whole workbook; --only is not supported here.", file=sys.stderr)
         return 2
+    if (rc := _preflight(cfg, args)) is not None:
+        return rc
     stem = f"{cfg.week_end.year}-{cfg.week}"
     out = cfg.out_dir()
     data_path = out / f"data {stem}.xlsx"
@@ -145,8 +193,16 @@ def main(argv=None) -> int:
     p.add_argument("command", choices=["masters", "build", "report", "check"])
     p.add_argument("--config", default="sellthrough.toml")
     p.add_argument("--only", nargs="*", choices=list(BRANCHES), help="limit to these retailers")
+    p.add_argument("--week", help="week end to run: 2026-11-07, 2026-1107 or 1107 (default: the config's week_end)")
+    p.add_argument("--allow-missing", action="store_true",
+                   help="run even if input files are missing; outputs are marked (incomplete)")
     args = p.parse_args(argv)
-    cfg = config_mod.load(args.config)
+    args.incomplete = False
+    try:
+        cfg = config_mod.load(args.config, week=args.week)
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
     try:
         rc = {"masters": cmd_masters, "build": cmd_build, "report": cmd_report,
               "check": cmd_check}[args.command](cfg, args)

@@ -10,9 +10,8 @@ items  = "data/master/promo_items.xlsx"   # consolidated promo item list (built 
 stores = "data/master/stores.xlsx"        # consolidated store list
 out_dir = "data/out/{week}"               # {week} -> MMDD
 
-aafes        = "data/snapshot-1107/raw/aafes-navy/AAFES 2026-1107.xlsx"
-navy         = "data/snapshot-1107/raw/aafes-navy/NEX 2026-1024.xlsx"
-navy_week_end = 2026-10-24       # NEX files carry no date; state the week the file covers
+aafes        = "data/snapshot-1107/raw/aafes-navy/AAFES {date}.xlsx"
+navy         = "data/snapshot-1107/raw/aafes-navy/NEX {latest}.xlsx"   # newest NEX on or before the week; its date sets the NAVY week
 mcx_oh_dir   = "data/snapshot-1107/raw/mcx-oh-1107"
 mcx_access   = "data/snapshot-1107/access/2026_MPM Sales_Beauty_Fragrance_MCX.accdb"
 cgx_working  = "data/snapshot-1107/raw/cgx/CGX YTD 2026 Working.xlsx"
@@ -21,8 +20,8 @@ cgx_weekly_dir = "data/snapshot-1107/raw/cgx"
 # Inputs used only to build the masters, and the published reports used by diff/check.
 combine_dir     = "data/snapshot-1031/combine"
 allocation_dir  = "data/snapshot-1031/allocation"
-report          = "data/snapshot-1107/report/Promo Sell Through by Store 2026-1107.xlsx"
-previous_report = "data/snapshot-1031/report/Promo Sell Through by Store 2026-1031.xlsx"
+report          = "data/snapshot-1107/report/Promo Sell Through by Store {date}.xlsx"
+previous_report = "data/snapshot-1031/report/Promo Sell Through by Store {previous}.xlsx"
 
 # Layout of the generated report workbook (`sellthrough report`). Column groups come from
 # promo_items.xlsx (Summary, on the tab named by Summary Tab); only the settings below are fixed.

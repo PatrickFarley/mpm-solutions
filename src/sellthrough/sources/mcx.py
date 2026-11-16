@@ -190,8 +190,9 @@ def read_oh_file(path: Path, week_end: dt.date, style_to_barcode: dict | None = 
 
 def extract_on_hand(cfg) -> tuple[list[SourceRow], list[Finding], list[dict], dict[str, set[str]]]:
     """All vendor files in the week folder: (rows, findings, per-file meta, style_to_barcode)."""
+    from ..inputs import mcx_week_files
     folder = Path(cfg.paths["mcx_oh_dir"])
-    files = sorted(p for p in folder.glob("*.xlsx") if not p.name.startswith("~$"))
+    files = mcx_week_files(folder, cfg.week_end)  # the week subfolder, or this week's dated files
     rows: list[SourceRow] = []
     findings: list[Finding] = []
     metas: list[dict] = []
