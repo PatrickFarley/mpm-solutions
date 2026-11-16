@@ -16,8 +16,10 @@ First job: the weekly **Promo Sell-Through** report that Jennifer Consavage buil
 - At v3 ~00:32 Jennifer opens her password-protected `Contacts 2026-0202` workbook, which has a "Logins" tab. The sampled
   frames show only the password prompt and a blank tab (checked 2026-11-09); the video between samples wasn't checked.
   Never transcribe logins/passwords from frames or video into notes.
-- Start with `notes/README.md` → `notes/sell-through-overview.md`. Frame-image reads hit a request limit at ~45 per agent;
-  pick frames at screen changes rather than reading all of them.
+- **Don't change the tool's code (`src/sellthrough/`) without asking Patrick first.** Notes and docs are fine to edit.
+- **Commit only when Patrick asks.** Before committing, make a new branch if you're on `main`.
+- Ask before deleting anything, including our own outputs in `data/out/`.
+- Where to start: for the tool and the current status, `notes/plan.md` (Status, build steps, phases, what's left) and `docs/runbook.md` (how to run it). For the process itself, `notes/README.md` → `notes/sell-through-overview.md`. Frame-image reads hit a request limit at ~45 per agent; pick frames at screen changes rather than reading all of them.
 
 ## Talking about files
 - Always name files in full, in chat and in notes: `Promo Sell Through by Store 2026-1031.xlsx › SETS!B298`, not "the report" or "SETS!B298". Same for inputs (`Parlux 2026-1031.xlsx`, not "the MCX on-hand file") and outputs (`data 2026-1031.xlsx`). Give the folder too when it isn't obvious.
@@ -40,11 +42,16 @@ First job: the weekly **Promo Sell-Through** report that Jennifer Consavage buil
 - `meetings/transcripts/v{1,2,3}.md` — condensed transcripts (`tools/vtt_to_text.py`).
 - `meetings/frames/v{1,2,3}/` — screen-share frames, deduped, named `v1_HH-MM-SS.jpg` by video time; `index.csv` per folder
   (`tools/sample_frames.py`). Frame at time T = last file with timestamp <= T.
-- `notes/` — our working notes: timelines per session, data-flow map, glossary, open questions.
+- `notes/` — our working notes: automation plan and status, timelines per session, data-flow map, glossary, open questions.
 - `data/snapshot-1031/` — local read-only copies of one week's real files (confidential). `_structure/` holds dumps
   from `tools/inspect_xlsx.py` and the Access DB structure. Never edit these copies; treat them as the test case.
 - `notes/corporate-files.md` — where each file lives on SharePoint; `notes/1031-files/` — analysis of the real files.
-- `tools/` — scripts. Run Python with `uv run` (scripts carry inline deps).
+- `data/snapshot-1107/` — the 11/07 pilot week, partly copied (what's missing: `notes/plan.md` › Phases). Same rules as snapshot-1031.
+- `data/master/` — `promo_items.xlsx` and `stores.xlsx`, the master lists, edited by hand (never regenerate with `masters`).
+- `data/out/<MMDD>[-variant]/` — tool outputs (data tab, findings, generated reports, check workbooks).
+- `tools/` — one-off discovery scripts. Run Python with `uv run` (scripts carry inline deps).
+- `src/sellthrough/` — the Promo Sell-Through tool (`uv run sellthrough build|report|check|masters`); module map in `__init__.py`. `docs/runbook.md` — how to run it.
+- Run configs (`--config`): `sellthrough.toml` = the 10/31 test case (the regression baseline); `sellthrough-1107.toml` = the 11/07 pilot snapshot; `sellthrough-1031-cgx-weekly.toml` / `sellthrough-1031-generated.toml` = 10/31 tests of CGX weekly mode and the generated report; `sellthrough-sharepoint.toml` = the weekly run against SharePoint (read only; file names from the week date, `--week`).
 
 ## Environment
 - Windows; Bash tool is Git Bash. ffmpeg is on PATH.

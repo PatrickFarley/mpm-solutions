@@ -2,9 +2,9 @@
 
 What we're building, in what order, and where it stands. Questions for Jennifer live only in `open-questions.md` and are linked here by number. How to run the tool is in `docs/runbook.md`.
 
-## Status (2026-11-12)
+## Status (2026-11-16)
 
-A local Python tool (`src/sellthrough/`, settings in `sellthrough.toml`) builds the `data` tab of `Promo Sell Through by Store <date>.xlsx` from the raw retailer files, and checks a finished report. It has been tested on one past week (`data/snapshot-1031/`) and not yet on a live week.
+A local Python tool (`src/sellthrough/`, run configs `sellthrough*.toml`) builds the `data` tab of `Promo Sell Through by Store <date>.xlsx` from the raw retailer files, generates the report workbook (without pivots), and checks a finished report. Each run finds its input files from the week date and stops if one is missing (`sellthrough-sharepoint.toml`). Tested on one past week (`data/snapshot-1031/`); the 11/07 pilot is waiting on input files (Phases, below). All of it is committed on `main` (merged 2026-11-16). No automated regression tests yet: the 10/31 results are checked by hand.
 
 ## Build steps
 
@@ -38,7 +38,7 @@ Numbered as first proposed on 2026-11-09.
 1. **Pilot, week ending 2026-11-07.** Patrick copies that week's raw files (the specific files only, per `corporate-files.md`) into `data/snapshot-1107/`, writes a config pointing at them, and runs `build` and `check`. If Jennifer's own 11/07 report is out, `check` runs against it too. Output stays local to Patrick. He shows Jennifer the findings and the reconcile sheets.
    - **Status 2026-11-12: waiting on inputs.** Copied into `data/snapshot-1107/`: the 24 MCX vendor files (from `2026 On Hands\MCX\11-November\`, no `1107\` subfolder; Clinique's file is misspelled `ELC Clinque 2026-1107.xlsx`), `2026_MPM Sales_Beauty_Fragrance_MCX.accdb` (week 11/01–11/07 loaded), `CGX YTD 2026 Working.xlsx` (still ends at week 39), and `NEX 2026-1024.xlsx` (newest NEX, two weeks behind). Not on SharePoint yet: `AAFES 2026-1107.xlsx`, `NEX 2026-1031.xlsx`, the three `Wk#40 Sales Reports 2026_ …` CGX files, and `Promo Sell Through by Store 2026-1107.xlsx`. Config: `sellthrough-1107.toml`.
    - MCX-only build run (`build --only MCX`): 4,002 rows, 8,864 sold (10/31: 8,204), 31,183 on hand. Findings as on 10/31: Parlux date range (E7, Q25) and 175 promo items missing from the Access master (E5, Q24).
-   - Code changes made on the way, uncommitted: `mcx.file_run_date`, a new check in `sources/mcx.py` that reads the run date from the vendor file's last row (on-hand is as of the run date; `mcx.file_period` stays an ERROR, with a message saying whether on-hand is current). `sources/cgx.py`: reads all three 2026 CGX file-naming schemes, skips "do not use" files, and leaves the "Var% to LY" columns out of the Total-row check; tested in step 4 above.
+   - Code changes made on the way (committed): `mcx.file_run_date`, a new check in `sources/mcx.py` that reads the run date from the vendor file's last row (on-hand is as of the run date; `mcx.file_period` stays an ERROR, with a message saying whether on-hand is current). `sources/cgx.py`: reads all three 2026 CGX file-naming schemes, skips "do not use" files, and leaves the "Var% to LY" columns out of the Total-row check; tested in step 4 above.
    - To finish: when the missing files land, copy them, run the full `build` (CGX in both `working` and `weekly` mode; if they agree, make `weekly` the default) and `check` against Jennifer's 11/07 report.
 2. **Parallel runs, 1–2 weeks.** Jennifer runs the tool herself alongside her manual process, using `docs/runbook.md` and a config with the real paths. Any difference between her `data` tab and the tool's is either a known error or a gap in the tool to fix.
 3. **Cut-over.** Jennifer stops using the four `F26 Combine File - *` workbooks and pastes `data <year>-<MMDD>.xlsx` instead. Needs her rulings on the policy settings first (Q8, Q23, Q27, Q34, Q66, Q71).

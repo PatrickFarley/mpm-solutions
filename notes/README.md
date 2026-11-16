@@ -1,13 +1,10 @@
 # Notes index
 
-## Where things stand (2026-11-09)
+## Where things stand
 
-Discovery is done: the process is mapped from the calls (Nov 4–5) and checked against one real week of files (`data/snapshot-1031/`). The 10/31 published report has several errors (FN E1–E9); Patrick is telling Jennifer on 11/9.
+Discovery is done: the process is mapped from the calls (Nov 4–5) and checked against one real week of files (`data/snapshot-1031/`); the errors found in the published 10/31 report are in `1031-files/findings-1031.md` (E1–E11).
 
-Automation, first pass built 2026-11-09: a local Python tool (`src/sellthrough/`, run with `uv run sellthrough masters|build|check`; settings in `sellthrough.toml`; how to run it in `docs/runbook.md`). Jennifer runs it herself (Q20).
-- **Masters:** one consolidated promo list and one store list in `data/master/` (Q5), built from the four Combine copies plus allocation-sheet key fills. From now on they are edited by hand.
-- **Test result (10/31):** rebuilt from the raw files, CGX and MCX match the published report exactly; AAFES and NAVY differ only by known errors (E2 stale NAVY, E10 TBC keys). `check` flags every one of E1–E10. E3, E5, E6 and E7 show up as raw-file findings (`cgx.eom_copy`, `mcx.item_not_in_access_master`, `mcx.date_select` (INFO), `mcx.file_period`); E10 shows as the reconcile difference.
-- **Next:** see `plan.md` (build steps, manual steps left, phases, what's needed from Jennifer). Until Q4 is answered, keep everything local.
+The automation's status (the `src/sellthrough/` tool, the 11/07 pilot, what's left) lives only in `plan.md` › Status and Phases; how to run the tool is in `../docs/runbook.md`. Until Q4 is answered, keep everything local.
 
 - `plan.md`: the automation plan and its status.
 - `sell-through-overview.md`: start here. Purpose, retailers, data-flow map, the common transform, fragile points, glossary, locations.
