@@ -7,7 +7,7 @@ variant holding the whole fiscal month's sales. Today Jennifer pastes every week
 
 Two ways to get YTD sales, chosen by `policy.CGX.source` in sellthrough.toml:
   "working": read the Working file's Data tab (what the 10/31 report used).
-  "weekly":  rebuild YTD from every `Wk#NN Sales Reports <year>_ <variant>.xlsx` in the folder.
+  "weekly":  rebuild YTD from every weekly file in the folder (names: see match_name).
 Either way: YTD sold = sum of units for weeks 1..current, on hand = closing stock of the current
 week only (on hand is stored for every week, so summing it would overstate stock).
 
@@ -34,36 +34,62 @@ from ..model import Extract, Finding, SourceRow
 BRANCH = "CGX"
 VARIANTS = ("MPM", "EL-1", "EL-2")
 
-# File names, weekly or month end (a range of weeks). The naming changed during 2026:
+# File names, weekly or month end (a range of weeks). The naming keeps changing (Q46):
 #   weeks 1-23:  `Wk1 MPM Sales by Store 2026.xlsx`, `Wk1-4 EL-2 Sales by Store 2026.xlsx`
 #   week 21:     `Wk21 Sales Reports 2026_ EL-2.xlsx`
 #   week 24:     `Wk#24 Sales by Store by SKU 2026_ MPM.xlsx`
-#   weeks 25+:   `Wk#39 Sales Reports 2026_ EL-2.xlsx`, `Wk#36-39 Sales Reports 2026_ EL-2.xlsx`
+#   weeks 25-39: `Wk#39 Sales Reports 2026_ EL-2.xlsx`, `Wk#36-39 Sales Reports 2026_ EL-2.xlsx`
 #   Sep EOM:     `MPM Sales Report Wk31-Wk35 2026 .xlsx`
-# Anything after the variant or year (" (1)", " - corrected") is kept as `suffix` so a re-sent
-# copy is noticed instead of silently loaded twice.
-_WEEKS = r"Wk#?\s*(?P<a>\d+)(?:\s*-\s*(?:Wk#?\s*)?(?P<b>\d+))?"
-_VARIANT = r"(?P<variant>MPM|EL-1|EL-2)"
-FILE_RES = [
-    re.compile(rf"^{_WEEKS}\s+Sales (?:Reports|by Store by SKU)\s+(?P<year>\d{{4}})_\s*"
-               rf"{_VARIANT}(?P<suffix>.*)\.xlsx$", re.IGNORECASE),
-    re.compile(rf"^{_WEEKS}\s+{_VARIANT}\s+Sales by Store\s+(?P<year>\d{{4}})(?P<suffix>.*)\.xlsx$",
-               re.IGNORECASE),
-    re.compile(rf"^{_VARIANT}\s+Sales Report\s+{_WEEKS}\s+(?P<year>\d{{4}})(?P<suffix>.*)\.xlsx$",
-               re.IGNORECASE),
-]
+#   week 40:     `Wk#40 Sales Reports 2026~ EL-1 (ESTEE LAUDER).xlsx`
+#   week 41:     `WK# 41 SALES REPORT 2026- MPM.xlsx`, `WK# 41 SALES REPORT- EL 1 (ESTEE LAUDER).xlsx`
+# So instead of fixed templates, a name is read as tokens in any order: it must say "Sales" and
+# hold exactly one week token (`Wk 41`, `WK# 41`, `Wk#36-39`, `Wk31-Wk35`) and exactly one
+# variant (MPM, EL-1 / EL 1 / EL1, EL-2 ...). The year is optional (absent: the folder's fiscal
+# year). Anything else in the name is ignored. A name with "Sales" in it that doesn't read this
+# way is reported (`cgx.unrecognized_name`) rather than silently skipped, so the next renaming
+# shows up. Two files for the same variant and weeks (a re-sent copy) are an ERROR (scan_folder).
+_WEEK_TOKEN = re.compile(r"(?<![a-z])Wk\s*#?\s*(?P<a>\d+)(?:\s*-\s*(?:Wk\s*#?\s*)?(?P<b>\d+))?",
+                         re.IGNORECASE)
+_VARIANT_TOKEN = re.compile(r"(?<![a-z0-9])(?:(?P<mpm>MPM)|EL[\s_-]*(?P<el>[12]))(?![a-z0-9])",
+                            re.IGNORECASE)
+_YEAR_TOKEN = re.compile(r"(?<!\d)(?P<year>20\d\d)(?!\d)")
+_SALES_WORD = re.compile(r"sales", re.IGNORECASE)
 # A file someone marked as not to be used (`Wk#30 Sales Reports 2026_ EL-1 do not use.xlsx`
 # holds ~30x a normal week's units) is skipped, with an INFO line.
 _DO_NOT_USE = re.compile(r"do\s*not\s*use", re.IGNORECASE)
 
 
-def match_name(name: str) -> re.Match | None:
-    """The file-name match for a CGX weekly or month-end file, else None."""
-    for rx in FILE_RES:
-        m = rx.match(name)
-        if m:
-            return m
-    return None
+def match_name(name: str) -> dict | None:
+    """Read a CGX weekly or month-end file name: {"a", "b", "variant", "year"}, else None.
+
+    `a`/`b` are the first/last week as text (`b` None for a weekly file), `variant` is MPM, EL-1
+    or EL-2, `year` is the 4-digit year as text or None when the name has none.
+    """
+    if not name.lower().endswith(".xlsx") or name.startswith("~$"):
+        return None
+    stem = name[:-5]
+    if not _SALES_WORD.search(stem):
+        return None
+    weeks = list(_WEEK_TOKEN.finditer(stem))
+    if len(weeks) != 1:
+        return None
+    w = weeks[0]
+    rest = stem[:w.start()] + " " + stem[w.end():]   # the week digits can't be read as a year
+    variants = {"MPM" if v["mpm"] else f"EL-{v['el']}" for v in _VARIANT_TOKEN.finditer(rest)}
+    if len(variants) != 1:
+        return None
+    years = {y["year"] for y in _YEAR_TOKEN.finditer(rest)}
+    if len(years) > 1:
+        return None
+    return {"a": w["a"], "b": w["b"], "variant": variants.pop(),
+            "year": years.pop() if years else None}
+
+
+def unrecognized_names(names) -> list[str]:
+    """Names in the CGX folder that look like sales files but can't be read (see above)."""
+    return sorted(n for n in names
+                  if n.lower().endswith(".xlsx") and not n.startswith("~$")
+                  and _SALES_WORD.search(n) and match_name(n) is None)
 
 # Columns read by header name (the raw files and the Working Data tab share these headers).
 COLS = {
@@ -154,12 +180,12 @@ def _text(v) -> str:
     return str(v).strip()
 
 
-def parse_file(path: Path, m: re.Match) -> RawFile:
+def parse_file(path: Path, m: dict, default_year: int) -> RawFile:
     """Parse one weekly / month-end file: header row 3, Total row 4, data from row 5."""
     a = int(m["a"])
     b = int(m["b"]) if m["b"] else a
-    f = RawFile(path=path, variant=m["variant"].upper(), year=int(m["year"]), first_week=a,
-                last_week=b)
+    year = int(m["year"]) if m["year"] else default_year
+    f = RawFile(path=path, variant=m["variant"].upper(), year=year, first_week=a, last_week=b)
     rows = xl.read_rows(path, 0)
     hi = xl.find_header_row(rows, [COLS["store"], COLS["units"], COLS["oh"]])
     header = rows[hi]
@@ -194,13 +220,19 @@ def scan_folder(folder: Path, fiscal_year: int, findings: list[Finding]) -> list
     an ERROR says which; loading both would double-count the week.
     """
     picked: dict[tuple, Path] = {}
-    for name in sorted(os.listdir(folder)):
+    names = sorted(os.listdir(folder))
+    for name in unrecognized_names(names):
+        findings.append(Finding(
+            "WARN", "cgx.unrecognized_name",
+            f"'{name}' looks like a CGX sales file, but its name doesn't say one week (Wk#NN or "
+            f"Wk#NN-MM) and one variant (MPM, EL-1, EL-2), so it was not read.", where=str(folder)))
+    for name in names:
         if name.startswith("~$"):
             continue  # Excel lock file
         m = match_name(name)
         if not m:
             continue
-        if int(m["year"]) != fiscal_year:
+        if m["year"] and int(m["year"]) != fiscal_year:
             continue  # another fiscal year's file left in the folder
         if _DO_NOT_USE.search(name):
             findings.append(Finding("INFO", "cgx.do_not_use",
@@ -220,7 +252,7 @@ def scan_folder(folder: Path, fiscal_year: int, findings: list[Finding]) -> list
             picked[key] = path
     out = []
     for path in picked.values():
-        out.append(parse_file(path, match_name(path.name)))
+        out.append(parse_file(path, match_name(path.name), fiscal_year))
     out.sort(key=lambda f: (f.variant, f.first_week, f.last_week))
     return out
 

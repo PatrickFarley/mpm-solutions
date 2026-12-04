@@ -144,11 +144,19 @@ def cmd_check(cfg, args):
     findings += findings_from(cmp, report.name)  # report data tab vs raw files, per branch
     wb = Workbook(); write_findings(wb.active, findings); wb.active.title = "Findings"
     write_diff_sheets(wb, cmp)
-    path = cfg.out_dir() / f"check {report.stem.split()[-1]}{_only_suffix(args.only, args.incomplete)}.xlsx"
+    path = cfg.out_dir() / f"check {_check_name(report)}{_only_suffix(args.only, args.incomplete)}.xlsx"
     wb.save(path)
     print(f"wrote {path}")
     print_findings(findings)
     return 1 if any(f.level == "ERROR" for f in findings) else 0
+
+
+def _check_name(report: Path) -> str:
+    """The part of the report's name after 'Promo Sell Through by Store ', e.g. '2026-1114' or
+    '2026-1114_MCX Update', so a re-issued report gets its own check file. Other names: the stem."""
+    prefix = "promo sell through by store "
+    stem = report.stem
+    return stem[len(prefix):].strip() if stem.casefold().startswith(prefix) else stem
 
 
 def cmd_report(cfg, args):

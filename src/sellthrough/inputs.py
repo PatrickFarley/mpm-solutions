@@ -172,7 +172,7 @@ def _file(what: str, cfg, key: str, required: bool = True) -> Input:
 
 def preflight(cfg, command: str, only: list[str] | None = None) -> list[Input]:
     """Every input `command` needs for cfg.week_end, found or missing. Reads no file contents."""
-    from .sources.cgx import VARIANTS, _DO_NOT_USE, match_name, week_number
+    from .sources.cgx import VARIANTS, _DO_NOT_USE, match_name, unrecognized_names, week_number
 
     want = set(only) if only else {"AAFES", "NAVY", "MCX", "CGX"}
     out: list[Input] = []
@@ -194,7 +194,8 @@ def preflight(cfg, command: str, only: list[str] | None = None) -> list[Input]:
         if "MCX" in want:
             out += _mcx_inputs(cfg)
         if "CGX" in want:
-            out += _cgx_inputs(cfg, VARIANTS, _DO_NOT_USE, match_name, week_number)
+            out += _cgx_inputs(cfg, VARIANTS, _DO_NOT_USE, match_name, unrecognized_names,
+                               week_number)
     if command == "check":
         out.append(_file("Report to check", cfg, "report"))
     if command in ("check", "report"):
@@ -238,16 +239,22 @@ def _mcx_inputs(cfg) -> list[Input]:
     return out
 
 
-def _cgx_inputs(cfg, variants, do_not_use, match_name, week_number) -> list[Input]:
+def _cgx_inputs(cfg, variants, do_not_use, match_name, unrecognized_names,
+                week_number) -> list[Input]:
     out = []
     folder = cfg.paths.get("cgx_weekly_dir")
     wk = week_number(cfg.week_end, cfg.fiscal_year_start)
     found: dict[str, Path] = {}
     newest: Path | None = None
+    unread: list[str] = []
     if folder and folder.is_dir():
+        names = [p.name for p in folder.iterdir()]
+        unread = unrecognized_names(names)
         for p in folder.iterdir():
             m = match_name(p.name)
-            if not m or p.name.startswith("~$") or do_not_use.search(p.name):
+            if not m or do_not_use.search(p.name):
+                continue
+            if m["year"] and int(m["year"]) != cfg.fiscal_year_start.year:
                 continue
             if newest is None or p.stat().st_mtime > newest.stat().st_mtime:
                 newest = p
@@ -258,7 +265,12 @@ def _cgx_inputs(cfg, variants, do_not_use, match_name, week_number) -> list[Inpu
             out.append(Input(f"CGX week {wk} file ({v})", found[v], True))
         else:
             out.append(Input(f"CGX week {wk} file ({v})", folder, False,
-                             note=f"no 'Wk#{wk} Sales Reports {cfg.week_end:%Y}_ {v}.xlsx' in the folder"))
+                             note=f"no week-{wk} {v} file (e.g. 'Wk#{wk} Sales Reports "
+                                  f"{cfg.week_end:%Y}_ {v}.xlsx') in the folder"))
+    if unread:
+        out.append(Input("CGX files with unreadable names", folder, True, warn=True,
+                         note="named like sales files but no single week and variant: "
+                              + "; ".join(f"'{n}'" for n in unread)))
     pol = cfg.policy.get("CGX")
     if (pol.extra.get("source", "working") if pol else "working") == "working":
         i = _file("CGX working file", cfg, "cgx_working")
