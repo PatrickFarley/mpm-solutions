@@ -1,0 +1,67 @@
+# Settings for one run of the sell-through builder.
+# Paths are relative to this file. This copy points at the local 11/14 pilot snapshot, CGX read from the weekly files.
+# For Jennifer's weekly runs, a copy of this file points at the synced SharePoint folders instead.
+
+week_end = 2026-11-14            # Saturday that ends the retail week (the report's MMDD)
+fiscal_year_start = 2026-02-01   # "FEB FORWARD": YTD sales count from here
+
+[paths]
+items  = "data/master/promo_items.xlsx"   # consolidated promo item list (built by `sellthrough masters`)
+stores = "data/master/stores.xlsx"        # consolidated store list
+out_dir = "data/out/{week}-cgx-weekly"               # {week} -> MMDD
+
+aafes        = "data/snapshot-1114/raw/aafes-navy/AAFES {date}.xlsx"
+navy         = "data/snapshot-1114/raw/aafes-navy/NEX {latest}.xlsx"   # newest NEX on or before the week; its date sets the NAVY week
+mcx_oh_dir   = "data/snapshot-1114/raw/mcx-oh-1114"
+mcx_access   = "data/snapshot-1114/access/2026_MPM Sales_Beauty_Fragrance_MCX.accdb"
+cgx_working  = "data/snapshot-1114/raw/cgx/CGX YTD 2026 Working.xlsx"
+cgx_weekly_dir = "data/snapshot-1114/raw/cgx-weekly"   # every 2026 weekly + month-end file, weeks 1-41
+
+# Inputs used only to build the masters, and the published reports used by diff/check.
+combine_dir     = "data/snapshot-1031/combine"
+allocation_dir  = "data/snapshot-1031/allocation"
+report          = "data/snapshot-1114/report/Promo Sell Through by Store {date}_MCX Update.xlsx"   # her corrected 11/23 version; the 11/19 original is in the same folder
+previous_report = "data/snapshot-1031/report/Promo Sell Through by Store {previous}.xlsx"
+
+# Layout of the generated report workbook (`sellthrough report`). Column groups come from
+# promo_items.xlsx (Summary, on the tab named by Summary Tab); only the settings below are fixed.
+[report]
+christmas = 2026-12-25           # the Clinique / Estee Lauder tabs count weeks to sell through by this date
+cleanup = "hide"               # "hide": hide store rows and column groups that are all zero (rules: docs/runbook.md, Cleanup rules); "none": show all
+
+# 'Total' groups: the two groups each one adds up, placed right after them.
+[report.total_groups.SETS]
+"3B Sets Total"            = ["3B Sets M", "3B Sets W"]
+"COTY SETS - TOTAL"        = ["Coty Sets M", "Coty Sets W"]
+"Kylie Sets Total"         = ["Kylie Cosmetics Sets", "Kylie Fragrance Sets"]
+"Parlux Sets Total"        = ["Parlux Sets M", "Parlux Sets W"]
+"Shi Fragrance Sets Total" = ["Shiseido Fragrance Sets M", "Shiseido Fragrance Sets W"]
+
+# Per-item drilldown tabs: tab name = the Summary whose items get one column each.
+[report.drilldowns."Clinique Sets"]
+summary = "CLINIQUE SETS"
+title   = "Clinique Gift Set Sell Through as of "
+[report.drilldowns."Estee Lauder Sets"]
+summary = "ESTEE LAUDER SETS"
+title   = "Estee Lauder Gift Set Sell Through as of "
+
+# Per-retailer cleaning rules. The defaults copy what the 10/31 report actually did, so a
+# rebuild can be compared with it. Each one is an open question for Jennifer (Q numbers).
+[policy.CGX]
+zero_negative_on_hand = true
+drop_zero_rows = true            # drop store x item rows with sold = 0 and on hand = 0 (Q27)
+source = "weekly"                # "working" = Data tab of the CGX working file; "weekly" = the weekly files
+fix_eom_as_weekly = false        # true: when a weekly file is really a month-end file (E3), rebuild that week as month-end minus the month's other weeks (Q34)
+
+[policy.MCX]
+zero_negative_on_hand = true     # today: rows with on hand <= 0 are filtered out of MCX OH
+drop_zero_rows = true
+include_january = true           # Access "select" tables include Jan 2026 weeks (Q23, E6)
+
+[policy.AAFES]
+zero_negative_on_hand = true
+drop_zero_rows = false           # 120 0/0 rows were kept on 10/31 (Q27)
+
+[policy.NAVY]
+zero_negative_on_hand = false    # NAVY negatives were left in on 10/31 (Q8)
+drop_zero_rows = false

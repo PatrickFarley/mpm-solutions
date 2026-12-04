@@ -27,7 +27,7 @@ First job: the weekly **Promo Sell-Through** report that Jennifer Consavage buil
 ## Writing notes
 - Markdown: one paragraph / list item per line, no hard wraps. `tools/unwrap_md.py <files>` fixes wrapped files.
 - **One home for questions:** every question (open, partly answered or answered) lives only in `notes/open-questions.md`, numbered. Other notes never keep their own question lists or "questions answered" sections; they link by number ("see Q7") and keep only analysis. A new question goes straight into `open-questions.md` (new number at the end of the fitting section); an answer goes there too, with its evidence. Tell subagents this in their briefs.
-- Answering: keep the question in place, wrap the question text in `~~strikethrough~~`, and write the answer on the same line after it. Partly answered: leave it un-struck and append `**Partly:**` with what's known. End each entry with `*Source:*` (file/section/cell the answer came from) and, where useful, `*Raised in:*`. Never delete or renumber questions.
+- Answering: move the question, with its number, to the **Answered** section at the bottom (kept in number order), and write the answer on the same line after `**Answer:**`. No strikethrough. Partly answered: leave it in its section and append `**Partly:**` with what's known. End each entry with `*Source:*` (file/section/cell the answer came from) and, where useful, `*Raised in:*`. Never delete or renumber questions.
 - More generally, avoid duplicate content across notes: state a fact once and point to it.
 
 ## Working with the real files
