@@ -37,21 +37,29 @@ def _index_items(items: list[Item], branch: str, findings: list[Finding]) -> dic
     """Map the branch's item key -> Item. First row wins on duplicates, as INDEX/MATCH does."""
     attr = ITEM_KEY_FIELD[branch] + "_key"
     idx: dict[str, Item] = {}
-    dups: dict[str, list[str]] = defaultdict(list)
+    dups: dict[str, list[Item]] = defaultdict(list)
     for it in items:
         k = getattr(it, attr)
         if not k:
             continue
         if k in idx:
-            dups[k].append(it.upc)
+            dups[k].append(it)
         else:
             idx[k] = it
-    for k, upcs in dups.items():
-        findings.append(Finding(
-            "WARN", "build.duplicate_item_key",
-            f"{branch}: {ITEM_KEY_FIELD[branch].upper()} {k} is on more than one promo item "
-            f"(UPCs {idx[k].upc}, {', '.join(upcs)}); all its sales are credited to the first one.",
-            where="promo_items.xlsx › Items"))
+    for k, others in dups.items():
+        upcs = ", ".join(o.upc for o in others)
+        msg = (f"{branch}: {ITEM_KEY_FIELD[branch].upper()} {k} is on more than one promo item "
+               f"(UPCs {idx[k].upc}, {upcs}); all its sales are credited to the first one")
+        # Same Summary on every item: the grid totals are unaffected, only a per-UPC view is.
+        if all(o.summary == idx[k].summary for o in others):
+            findings.append(Finding(
+                "INFO", "build.duplicate_item_key",
+                f"{msg}. They share Summary {idx[k].summary!r}, so the grid totals are right.",
+                where="promo_items.xlsx › Items"))
+        else:
+            findings.append(Finding(
+                "WARN", "build.duplicate_item_key", f"{msg}.",
+                where="promo_items.xlsx › Items"))
     return idx
 
 
