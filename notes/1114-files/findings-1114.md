@@ -59,3 +59,23 @@ Patrick asked to bring `promo_items.xlsx` and `stores.xlsx` in line with hers: 6
 ## Our generated report vs hers, by grid
 
 `data/out/1114/Promo Sell Through by Store 2026-1114.xlsx` (LAST REPORT from the 10/31 report) vs hers, group by group (Branch subtotals): SETS 2 of 28 groups equal, LTD ED 8 of 15, LAUNCH 20 of 64. Every difference traces to causes 1–4 above. Script: compares `report_io.read_grid` Branch bands (scratch, not kept).
+
+## Reviewed with Jennifer (2026-12-04), and what we found after
+
+On the call Patrick walked her through `data/out/1114/build findings 2026-1114.xlsx`; what she said, row by row, is in `timeline/v4_2026-12-04.md`. What it means, checked afterwards (2026-12-11):
+
+**CGX: moving the month-end files to a subfolder doesn't fix E3, and turns off the checks that find it.**
+- E3 is in the weekly file itself: `Wk#39 Sales Reports 2026_ EL-2.xlsx` holds weeks 36–39 (1,095 units, not about 290). It is still in `Retailer_CG\`, and `CGX YTD 2026 Working.xlsx` still carries it as week 39. Moving the month-end files changes neither (Q34).
+- On 12/09 she moved them to `Retailer_CG\Month-End\` (30 files, `Wk1-4 … Sales by Store 2026.xlsx` through `WK#40-43 SALES REPORT 2026- … .xlsx`). The `do not use` file and an old `Wk21 EL-2 Sales by Store 2026.xlsx` went to `Retailer_CG\Old\`.
+- The tool reads only the top of `cgx_weekly_dir` (`scan_folder`, `os.listdir`). In `weekly` mode YTD doesn't change, since month-end files are never summed (`lines_from_weekly`). But `cgx.eom_copy`, `cgx.ly_ratio` and `cgx.eom_reconcile` compare weeks against the month-end files, so against SharePoint they'd now find nothing to compare, and E3 would go unflagged. The local snapshots keep all files in one folder, so tests are unaffected. Proposed (code change, needs Patrick's OK): also read `Month-End\` for those checks.
+- Her rule for a month-end that differs from its weeks (add the difference to the month's last week, Q74) also needs the month-end files if `weekly` mode is to reproduce it.
+
+**MCX: Parlux's sales in the MCX Access database have been the same week since July (Q88).**
+- In our 12/03 copy of `2026_MPM Sales_Beauty_Fragrance_MCX.accdb`, Parlux (Factory `PARLUX`) has exactly 39 units sold in every week from 7/12–7/18 through 11/22–11/28. That is 20 weeks, each the same 32 store × item rows with the same units as 6/28–7/04, which is the date range saved in every `Parlux <date>.xlsx` (E7). Earlier weeks vary (31–108 units). Check: per-week units, rows with sales, and units weighted by store number and by item code all match 6/28–7/04 exactly (scratch query through `sources/mcx.py` `_run_dao`, not kept).
+- So the vendor files are what gets loaded into Access (Q65), and Parlux's MCX sales since July are a copy of one June week, not real. On the call Jennifer spoke of it as one bad 11/14 file; Patrick believes she knows it goes back to July (Q88). On-hand is fine (run date current).
+- In the 11/14 build, MCX Parlux promo shows Cloudar 0 sold against 148 on hand (AAFES: 390 sold), Parlux Sets M 44 and Sets W 38 sold. Those MCX sold figures can't be trusted until the weeks are reloaded.
+- A replacement `Parlux 2026-1114.xlsx` hadn't come by 12/11. The later files (`11-November\1121\`, `1128\`, `12-December\1205\`) were each saved on a Tuesday at about 12:20, which looks automated, so each week's file arrives on schedule, probably with the same saved range.
+
+**Row 10, RIN 20228645:** both UPCs are the same item, the Sol de Janeiro Cheirosa Cuties travel set (VSNs SJ99081700 / SJ99091300), both in `SOL DE JANEIRO SETS` on `promo_items.xlsx`. NAVY sales all land on `810196847385`; the SETS grid is right. Since 12/15 (`build.py` `_index_items`, Patrick's OK) `build.duplicate_item_key` is an INFO that says so when every item on the key shares a Summary, and stays a WARN otherwise. 11/14 rebuilt into a scratch folder: `data 2026-1114.xlsx` identical, findings unchanged apart from this line.
+
+**Row 12, NAVY lag:** she knows; NEXCOM is having reporting problems. Still no NEX file newer than `NEX 2026-1024.xlsx` on SharePoint (12/11).

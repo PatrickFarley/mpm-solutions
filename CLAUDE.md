@@ -38,8 +38,8 @@ First job: the weekly **Promo Sell-Through** report that Jennifer Consavage buil
 
 ## Layout
 - `MPM Corporate - Shortcut.lnk` — Windows shortcut to the corporate SharePoint folder (for Patrick; read-only rules above apply).
-- `meetings/*.mp4`, `meetings/*.vtt` — recordings of Jennifer's walkthrough (Nov 4–5 2026). Video 2+3 are one session split in two.
-- `meetings/transcripts/v{1,2,3}.md` — condensed transcripts (`tools/vtt_to_text.py`).
+- `meetings/*.mp4`, `meetings/*.vtt` — recordings of Jennifer's walkthrough (Nov 4–5 2026). Video 2+3 are one session split in two. Video 4 (`Python script + questions…`, 2026-12-04) is the 11/14 findings review and the database-migration talk.
+- `meetings/transcripts/v{1,2,3,4}.md` — condensed transcripts (`tools/vtt_to_text.py`).
 - `meetings/frames/v{1,2,3}/` — screen-share frames, deduped, named `v1_HH-MM-SS.jpg` by video time; `index.csv` per folder
   (`tools/sample_frames.py`). Frame at time T = last file with timestamp <= T.
 - `notes/` — our working notes: automation plan and status, timelines per session, data-flow map, glossary, open questions.

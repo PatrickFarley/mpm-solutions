@@ -151,4 +151,4 @@ External site **MPM Field**: `https://militaryprestigemarketing.sharepoint.com/s
 
 - **Field Report PDFs:** someone may still make one PDF per store by hand every week from `2026 Fall Field Report`. Jennifer wrote a prompt for it and sent it to Pat and Heather, with no follow-up. [v1 1:41]
 - **Store-visit photos:** reps build 14–153 MB PowerPoints of untagged photos, so nobody can search for "all Gucci photos". Jennifer's idea is to email photos to a mailbox and have Power Automate tag them. [v1 1:43]
-- **Database consolidation:** one item master and one sales store, either Access rebuilt for 2027 or Power BI. Power BI licences for external users are the cost blocker. [v1 1:28]
+- **Database consolidation:** one item master and one sales store, either Access rebuilt for 2027 or Power BI. Power BI licences for external users are the cost blocker. [v1 1:28] Followed up as its own job: `access-migration.md`.
