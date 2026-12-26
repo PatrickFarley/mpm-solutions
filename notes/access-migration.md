@@ -39,8 +39,9 @@ Dropped: rebuilding in Access, SQL Server Express on a PC, a file-based store, M
 - **Things to plan for:**
   - Linked tables need a primary key to be editable from Access. SSMA adds one or flags the table.
   - Access-only column types (Attachment, multi-valued, Hyperlink, Yes/No null handling) and Access functions in queries don't carry over as they are. SSMA moves tables and simple select queries; parameter, action and crosstab queries stay in Access and may need rewriting.
-  - Each PC needs the Microsoft ODBC Driver for SQL Server, the same bitness as Access (32-bit here).
-  - Sign-in: use Entra ID (Microsoft 365) accounts rather than a shared SQL password. Opening the server firewall for staff who work from home or on the road needs a decision.
+  - Each PC needs the Microsoft ODBC Driver for SQL Server (version 18), the free connector Access uses to reach the database. On 64-bit Windows the x64 installer includes the 32-bit driver that 32-bit Access uses.
+  - Sign-in: use Entra ID (Microsoft 365) accounts rather than a shared SQL password.
+  - Network: the Azure SQL server firewall is separate from sign-in and blocks every IP address until a rule allows it. Choose between listing known IPs (an office; home IPs change), allowing all IPs and relying on Entra ID sign-in with MFA, or a VPN / private endpoint (more cost and setup). Some networks (hotels, possibly on-base) block outbound port 1433.
   - Keep the `.accdb` files read-only for a few weeks after the move, as a fallback and to compare totals.
 - **For the sell-through tool:** `src/sellthrough/sources/mcx.py` reads MCX sales from a copy of the `.accdb` through 32-bit DAO. With Azure SQL it would query the database directly. That would be a code change for later, nothing now.
 
@@ -61,3 +62,20 @@ Dropped: rebuilding in Access, SQL Server Express on a PC, a file-based store, M
 4. Her sample load files and the 2027 field list (Q90), so the consolidated tables are designed once.
 5. An upkeep plan she can follow without SQL (Q89).
 6. Who owns the Azure subscription, and the Power BI licence plan (Q85, Q86).
+
+### Patrick's comments:
+
+What doesn't move cleanly:
+  - The migration tool moves tables and simple queries. Parameter, update and crosstab queries stay in Access and may need rewriting.
+  - Some Access field types (attachments, multi-value fields) and Access functions used in queries don't carry over as they are.
+  - Each table needs a primary key, or it can't be edited from Access.
+
+How many people will need access to it? And who?
+- They need the OBDC driver
+- Have to decide which addresses to let in. a list of known addresses? (but home addresses changes now and then). Or all addresses, signed in with 2FA.
+- Some networks block port 1433...
+
+What queries are used:
+- Some queries Access can't hand to the server. This happens when a query uses Access-only functions (`Nz`, `IIf`, `Format`, `VBA` functions) or joins a linked table to a local one. Access then downloads the whole table over the internet and works it out on the PC. The AAFES sales table is hundreds of MB, so a query like that can take minutes.
+  - The fix for those few slow queries is to rewrite them in the server's own SQL dialect (T-SQL) 
+
